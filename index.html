@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRI 與 FRII 誰變成誰</title>
+<meta name="claude:search" content="一支約兩分半的動畫講解頁，說明高中科展題目骨架：電波星系 FRI 與 FRII 如果有演化關係，方向是哪一邊。黑底發光的科普影片風格，共十二幕，畫面下方有字幕，可播放、暫停、逐幕跳轉，頁面下方附逐幕大綱、資料出處與待確認事項。內容為討論用草稿，圖表皆為示意。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* 版面想法：單一深色主題。上方 16:9 黑底舞台（發光的物件、字幕在畫面底部），下方是可閱讀的逐幕大綱。三型天體各固定一色。 */
+  :root {
+    color-scheme: dark;
+    --board: #070b14;   /* 近黑的夜空 */
+    --panel: #131d30;   /* 卡片 */
+    --rule:  #2a3a56;   /* 細線 */
+    --chalk: #eef2f7;   /* 主要文字 */
+    --muted: #93a3ba;   /* 次要文字 */
+    --fri:   #f3b54e;   /* FRI 琥珀 */
+    --frii:  #5fbdee;   /* FRII 天藍 */
+    --fr0:   #b9a0f2;   /* FR0 淡紫 */
+    --accent:#ff8370;   /* 提醒、時間箭頭 */
+    --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--board); color: var(--chalk); font: 16px/1.7 var(--body); }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 56px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font: 700 30px/1.3 var(--display); margin: 0; text-wrap: balance; }
+  h2 { font: 700 21px/1.4 var(--display); margin: 0 0 10px; text-wrap: balance; }
+  p { margin: 0; max-width: 65ch; }
+  .lede { color: var(--muted); margin-top: 6px; }
+  a { color: var(--frii); }
+  :focus-visible { outline: 2px solid var(--frii); outline-offset: 2px; }
+
+  .player { display: flex; flex-direction: column; gap: 10px; }
+  .stagewrap { background: #000; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; display: flex; align-items: center; }
+  canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--board); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  button { font: 500 15px/1 var(--body); color: var(--chalk); background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--chalk); color: var(--board); border-color: var(--chalk); font-weight: 700; min-width: 76px; }
+  #seek { flex: 1; min-width: 160px; accent-color: var(--frii); }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+
+  .outline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+  .outline button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; line-height: 1.5; font-weight: 400; }
+  .outline .n { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; width: 1.6em; }
+  .outline .tm { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; flex: none; font-size: 13px; }
+  .outline button[aria-current="true"] { border-color: var(--frii); box-shadow: inset 3px 0 0 var(--frii); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  ul.plain, ol.plain { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 65ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 14px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 480px) { main { padding: 18px 16px 40px; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>FRI 和 FRII，是誰變成誰？</h1>
+    <p class="lede">科展題目骨架的動畫說明，約兩分半。討論用草稿，題目尚未定案，畫面中的曲線都是示意，不是實際結果。</p>
+  </header>
+
+  <section class="player" aria-label="動畫播放器">
+    <div class="stagewrap" id="stagewrap">
+      <canvas id="stage" width="1280" height="720" role="img" aria-label="題目骨架動畫，內容與下方逐幕大綱相同"></canvas>
+    </div>
+    <div class="sr" id="caption" aria-live="polite"></div>
+    <div class="controls">
+      <button class="primary" id="play" type="button">播放</button>
+      <button id="prev" type="button">上一幕</button>
+      <button id="next" type="button">下一幕</button>
+      <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="播放位置">
+      <span class="time" id="time">0:00 / 0:00</span>
+      <button id="full" type="button">全螢幕</button>
+    </div>
+    <div class="legend" aria-label="顏色說明">
+      <span><i style="background:var(--fri)"></i>FRI</span>
+      <span><i style="background:var(--frii)"></i>FRII</span>
+      <span><i style="background:var(--fr0)"></i>FR0</span>
+      <span><i style="background:var(--accent)"></i>提醒與時間箭頭</span>
+      <span>空白鍵播放或暫停，左右鍵換幕</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>逐幕大綱</h2>
+    <ol class="outline" id="outline"></ol>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>題目骨架</h2>
+      <ol class="plain">
+        <li>FRI、FRII 佔「相同亮度電波源」的比例，隨紅移怎麼變。</li>
+        <li>對兩者的差異提出解釋：誰變成誰。</li>
+        <li>用黑洞質量檢查這個解釋。黑洞只會變重，所以能當第二個時間箭頭。</li>
+        <li>FR0 只比紅移 0.05 以內的樣本，當作本地參考點。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>想請老師給意見</h2>
+      <ol class="plain">
+        <li>這個題目在校內科展的時間內可行嗎？</li>
+        <li>拿「相同亮度的電波源」當基準，合理嗎？</li>
+        <li>黑洞質量要用哪一種來源的數值？</li>
+        <li>報物理與天文學科合適嗎？</li>
+        <li>可以請 AI 協助寫程式嗎？要怎麼註明？</li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>資料出處</h2>
+      <ul class="plain">
+        <li>FIRST 巡天星表（14dec17 版）：946,432 筆電波訊號，沒有紅移。</li>
+        <li>FRII：<a href="https://arxiv.org/abs/2401.08048">Lao 等人 2024</a>，機器學習星表，45,241 個。</li>
+        <li>FRI：<a href="https://arxiv.org/abs/2601.19609">2026 年的預印本</a>，971 個。</li>
+        <li>FR0：<a href="https://arxiv.org/abs/1709.00015">FR0CAT</a>，108 個，紅移 0.05 以內。</li>
+        <li>有光譜紅移的 FIRST 電波源 160,397 個：自行與 SDSS DR18、DESI DR1 比對的結果。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>還沒確定的事</h2>
+      <ul class="plain">
+        <li>題目尚未定案，研究問句還沒寫成一句話。</li>
+        <li>動畫裡的曲線和走勢都是示意，分析還沒開始。</li>
+        <li>星表的數字取自論文摘要，尚未逐一對照原文。</li>
+        <li>FRI 星表有沒有附黑洞質量，還沒確認。</li>
+        <li>預計 1/10 完成試做，2/25 完成報告。</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const W = 1280, H = 720;
+  const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const tok = n => css.getPropertyValue(n).trim();
+  const C = { bg: tok('--board'), panel: tok('--panel'), rule: tok('--rule'), chalk: tok('--chalk'), muted: tok('--muted'),
+              fri: tok('--fri'), frii: tok('--frii'), fr0: tok('--fr0'), accent: tok('--accent') };
+  const SANS = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const SERIF = '"Noto Serif TC","Songti TC","PMingLiU",serif';
+  const used = new Set();
+
+  /* ---------- 小工具 ---------- */
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const seg = (t, a, b) => ease((t - a) / (b - a));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+  const fmt = n => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const STARS = Array.from({ length: 150 }, () => [rnd() * W, rnd() * H, 0.5 + rnd() * 1.1, 0.12 + rnd() * 0.3]);
+  const DOTS = Array.from({ length: 3000 }, () => [80 + rnd() * 720, 130 + rnd() * 470, rnd()]);
+
+  function txt(s, x, y, o = {}) {
+    used.add(s);
+    const a = clamp(o.a ?? 1); if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha *= a;
+    ctx.font = `${o.w || 400} ${o.size || 28}px ${o.serif ? SERIF : SANS}`;
+    ctx.fillStyle = o.c || C.chalk; ctx.textAlign = o.al || 'left'; ctx.textBaseline = o.bl || 'middle';
+    ctx.fillText(s, x, y); ctx.restore();
+  }
+  function line(x1, y1, x2, y2, o = {}) {
+    const a = clamp(o.a ?? 1); if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha *= a; ctx.strokeStyle = o.c || C.chalk; ctx.lineWidth = o.lw || 2; ctx.lineCap = 'round';
+    if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+  }
+  function arrow(x1, y1, x2, y2, o = {}) {
+    const k = clamp(o.k ?? 1), a = clamp(o.a ?? 1); if (k <= 0.02 || a <= 0) return;
+    const ex = lerp(x1, x2, k), ey = lerp(y1, y2, k);
+    line(x1, y1, ex, ey, o);
+    const g = Math.atan2(y2 - y1, x2 - x1), h = o.h || 16;
+    ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = o.c || C.chalk; ctx.beginPath(); ctx.moveTo(ex + 4 * Math.cos(g), ey + 4 * Math.sin(g));
+    ctx.lineTo(ex - h * Math.cos(g - 0.42), ey - h * Math.sin(g - 0.42)); ctx.lineTo(ex - h * Math.cos(g + 0.42), ey - h * Math.sin(g + 0.42));
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function box(x, y, w, h, o = {}) {
+    const a = clamp(o.a ?? 1); if (a <= 0) return;
+    const r = o.r ?? 12;
+    ctx.save(); ctx.globalAlpha *= a; ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    if (o.fill !== null) { ctx.fillStyle = o.fill || rgba(C.panel, 0.85); ctx.fill(); }
+    ctx.strokeStyle = o.stroke || C.rule; ctx.lineWidth = o.lw || 1.5; ctx.stroke();
+    ctx.restore();
+  }
+  function glow(x, y, r, col, a) {
+    if (a <= 0 || r <= 0) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(col, clamp(a))); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function dot(x, y, r, col, a = 1) { ctx.save(); ctx.globalAlpha *= clamp(a); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  function fade(a, fn) { a = clamp(a); if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); }
+
+  /* ---------- 物件：三型天體、黑洞、拖著光尾的點 ---------- */
+  function iconFR0(x, y, s = 1, a = 1) { fade(a, () => { glow(x, y, 30 * s, C.fr0, 0.95); glow(x, y, 14 * s, C.fr0, 1); dot(x, y, 4.5 * s, '#ffffff'); }); }
+  function iconFRI(x, y, s = 1, a = 1) {
+    fade(a, () => {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const d of [-1, 1]) for (let i = 1; i <= 9; i++) glow(x + d * i * 14 * s, y, (10 + i * 2.8) * s, C.fri, Math.pow(1 - i / 10, 1.25) * 0.62);
+      glow(x, y, 20 * s, C.fri, 1); ctx.restore(); dot(x, y, 4 * s, '#ffffff');
+    });
+  }
+  function iconFRII(x, y, s = 1, a = 1) {
+    fade(a, () => {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const d of [-1, 1]) {
+        line(x, y, x + d * 120 * s, y, { c: C.frii, lw: 1.5 * s, a: 0.45 });
+        for (let i = 4; i <= 8; i++) glow(x + d * i * 14 * s, y, (26 - Math.abs(i - 7) * 3) * s, C.frii, 0.2);
+        glow(x + d * 124 * s, y, 24 * s, C.frii, 1);
+      }
+      glow(x, y, 9 * s, C.frii, 0.8); ctx.restore();
+      for (const d of [-1, 1]) dot(x + d * 124 * s, y, 4.5 * s, '#ffffff'); dot(x, y, 2.6 * s, '#ffffff', 0.9);
+    });
+  }
+  // k = 0 是 FRI，k = 1 是 FRII；同一個物件在原地變形
+  function iconMorph(x, y, s, k) { iconFRI(x, y, s, 1 - k); iconFRII(x, y, s, k); }
+  function bh(x, y, r, col, a = 1) {
+    fade(a, () => {
+      glow(x, y, r * 2.1, col, 0.55); dot(x, y, r, '#000000');
+      ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, r * 0.14); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    });
+  }
+  function comet(x0, x, y, col, r = 6) {
+    if (x - x0 > 2) { const g = ctx.createLinearGradient(x0, 0, x, 0); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.9));
+      ctx.save(); ctx.strokeStyle = g; ctx.lineWidth = r * 0.9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
+    glow(x, y, r * 4, col, 0.8); dot(x, y, r * 0.7, '#ffffff');
+  }
+  function lane(y, a = 1) { fade(a, () => { line(150, y, 1130, y, { c: C.rule, lw: 1.5 }); for (let i = 0; i <= 14; i++) line(150 + i * 70, y - 5, 150 + i * 70, y + 5, { c: C.rule, lw: 1.5 }); }); }
+  function num(s, x, y, o = {}) { txt(s, x, y, Object.assign({ serif: true, w: 500, size: 44 }, o)); }
+  function sketchTag(x, y, a = 1) { txt('示意圖，尚無實際結果', x, y, { size: 19, c: C.accent, al: 'right', a }); }
+  function axes(x, y, w, h, xl, yl, a = 1) {
+    fade(a, () => {
+      arrow(x, y + h, x + w + 14, y + h, { c: C.muted, lw: 2, h: 12 }); arrow(x, y + h, x, y - 14, { c: C.muted, lw: 2, h: 12 });
+      txt(xl, x + w / 2, y + h + 34, { size: 20, c: C.muted, al: 'center' });
+      ctx.save(); ctx.translate(x - 26, y + h / 2); ctx.rotate(-Math.PI / 2); txt(yl, 0, 0, { size: 20, c: C.muted, al: 'center' }); ctx.restore();
+    });
+  }
+  function curve(fn, x, y, w, h, col, k, lw = 3.5) {
+    if (k <= 0) return; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.beginPath();
+    const n = Math.max(2, Math.round(120 * k));
+    for (let i = 0; i <= n; i++) { const u = i / 120, px = x + u * w, py = y + h - fn(u) * h; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.restore();
+  }
+  const G = (u, m, s) => Math.exp(-Math.pow((u - m) / s, 2));
+
+  /* ---------- 畫面上方的進度列：現在講到骨架的哪一段 ---------- */
+  const CHAPTERS = ['問題', '資料', '一　比例', '二　解釋', '三　黑洞質量', 'FR0', '請教老師'];
+  function chapterRow(cur) {
+    let x = 64;
+    CHAPTERS.forEach((c, i) => {
+      const on = i === cur; ctx.font = `${on ? 700 : 400} 20px ${SANS}`;
+      dot(x + 5, 46, 4, on ? C.chalk : C.rule); txt(c, x + 18, 46, { size: 20, w: on ? 700 : 400, c: on ? C.chalk : rgba(C.muted, 0.55) });
+      x += 18 + ctx.measureText(c).width + 34;
+    });
+  }
+
+  /* ---------- 十二幕。cues 是字幕：[出現的秒數, 文字] ---------- */
+  const scenes = [
+    { name: '題目', dur: 8, ch: 0,
+      cues: [[0, '電波星系有三種長相'], [3.2, '如果它們之間有演化關係，是誰變成誰？']],
+      draw(t) {
+        const p = 1 + 0.03 * Math.sin(t * 1.6);
+        iconFR0(330, 230, 1.25 * p, seg(t, 0.2, 1)); iconFRI(640, 230, 1.15 * p, seg(t, 0.8, 1.6)); iconFRII(980, 230, 1.05 * p, seg(t, 1.4, 2.2));
+        txt('FR0', 330, 325, { size: 26, w: 700, c: C.fr0, al: 'center', a: seg(t, 0.2, 1) }); txt('FRI', 640, 325, { size: 26, w: 700, c: C.fri, al: 'center', a: seg(t, 0.8, 1.6) }); txt('FRII', 980, 325, { size: 26, w: 700, c: C.frii, al: 'center', a: seg(t, 1.4, 2.2) });
+        txt('FRI 和 FRII，是誰變成誰？', 640, 450, { size: 66, w: 700, serif: true, al: 'center', a: seg(t, 3, 4.2) });
+        txt('科展題目骨架　討論用，尚未定案', 640, 532, { size: 27, c: C.muted, al: 'center', a: seg(t, 4, 5) });
+        txt('高級中等學校組　物理與天文學科', 640, 576, { size: 23, c: C.muted, al: 'center', a: seg(t, 4, 5) });
+      } },
+    { name: '三種電波星系', dur: 13, ch: 0,
+      cues: [[0, 'FR0 很小，電波擠在星系中心'], [3.2, 'FRI 靠近中心最亮，越往外越暗'], [6.4, 'FRII 反過來，兩端的亮斑最亮'], [9.6, '它們之間有演化關係嗎？']],
+      draw(t) {
+        const a0 = seg(t, 0.4, 1.8), a1 = seg(t, 3.4, 4.8), a2 = seg(t, 6.4, 7.8);
+        iconFR0(240, 300, 1.4, a0); iconFRI(640, 300, 1.2, a1); iconFRII(1040, 300, 1.05, a2);
+        txt('FR0', 240, 410, { size: 36, w: 700, c: C.fr0, al: 'center', a: a0 }); txt('很小，擠在星系中心', 240, 456, { size: 24, c: C.muted, al: 'center', a: a0 });
+        txt('FRI', 640, 410, { size: 36, w: 700, c: C.fri, al: 'center', a: a1 }); txt('中心最亮，往外漸暗', 640, 456, { size: 24, c: C.muted, al: 'center', a: a1 });
+        txt('FRII', 1040, 410, { size: 36, w: 700, c: C.frii, al: 'center', a: a2 }); txt('兩端最亮，有亮斑', 1040, 456, { size: 24, c: C.muted, al: 'center', a: a2 });
+        const q = seg(t, 9.6, 11);
+        num('?', 440, 300, { size: 60, c: C.accent, al: 'center', a: q }); num('?', 840, 300, { size: 60, c: C.accent, al: 'center', a: q });
+      } },
+    { name: '我們的猜測', dur: 12, ch: 0,
+      cues: [[0, '我們猜，它們之間有演化關係'], [1.6, '也許 FRII 的亮斑慢慢熄掉，變成 FRI'], [6, '也可能反過來，FRI 的噴流越衝越遠，變成 FRII'], [10, '我們不知道是哪一個方向']],
+      draw(t) {
+        const k = t < 5.4 ? 1 - seg(t, 1.8, 4.8) : seg(t, 6.2, 9.2);
+        iconMorph(640, 320, 1.7, k);
+        const A = t < 5.4, a = A ? seg(t, 1.4, 2.2) * (1 - seg(t, 5, 5.4)) : seg(t, 5.6, 6.4);
+        fade(a, () => {
+          txt(A ? '假設甲' : '假設乙', 640, 150, { size: 24, c: C.muted, al: 'center' });
+          txt(A ? 'FRII' : 'FRI', 520, 196, { size: 34, w: 700, c: A ? C.frii : C.fri, al: 'right' });
+          arrow(545, 196, 735, 196, { c: C.chalk, lw: 3 });
+          txt(A ? 'FRI' : 'FRII', 760, 196, { size: 34, w: 700, c: A ? C.fri : C.frii });
+        });
+        num('誰變成誰？', 640, 520, { size: 52, w: 700, al: 'center', a: seg(t, 10, 11) });
+      } },
+    { name: '兩個時間箭頭', dur: 13, ch: 0,
+      cues: [[0, '要判斷方向，需要只會往前走的東西'], [2, '第一個是宇宙時間：紅移越大，看到的是越早期的宇宙'], [6.4, '第二個是黑洞質量：黑洞只會吃東西變重，不會變輕'], [10.6, '兩個箭頭可以互相檢查']],
+      draw(t) {
+        const a = seg(t, 1.6, 2.6), b = seg(t, 6, 7);
+        lane(250, a); txt('宇宙時間', 150, 196, { size: 28, w: 700, a });
+        txt('早期（紅移大）', 150, 292, { size: 21, c: C.muted, a }); txt('現在（紅移小）', 1130, 292, { size: 21, c: C.muted, al: 'right', a });
+        if (a > 0) fade(a, () => comet(150, lerp(150, 1130, seg(t, 2.4, 6)), 250, C.accent));
+        lane(450, b); txt('黑洞質量', 150, 380, { size: 28, w: 700, a: b });
+        txt('輕', 150, 510, { size: 21, c: C.muted, a: b }); txt('重', 1130, 510, { size: 21, c: C.muted, al: 'right', a: b });
+        const kb = seg(t, 6.8, 10.4); if (b > 0) bh(lerp(170, 1090, kb), 450, lerp(7, 36, kb), C.accent, b);
+        txt('只能往右，不能回頭', 640, 580, { size: 30, c: C.muted, al: 'center', a: seg(t, 10.6, 11.6) });
+      } },
+    { name: '手上的資料', dur: 16, ch: 1,
+      cues: [[0, 'FIRST 電波巡天，天上有九十四萬個電波訊號'], [3.6, '其中十六萬個查得到紅移，可以當基準'], [7, '機器學習星表從裡面認出四萬五千個 FRII'], [10.2, 'FRI 只有九百多個，FR0 只有一百零八個'], [13.2, '數量差這麼多，不能直接比個數']],
+      draw(t) {
+        const n = Math.round(3000 * seg(t, 0.2, 3)), kz = seg(t, 3.8, 5.4), k2 = seg(t, 7.2, 8.6), k1 = seg(t, 10.2, 11), k0 = seg(t, 11.4, 12.2);
+        for (let i = 0; i < n; i++) {
+          const d = DOTS[i], isZ = i % 6 === 0, is2 = i % 21 === 1, is1 = i === 400 || i === 1500 || i === 2500, is0 = i === 950;
+          let col = rgba(C.muted, 0.42), r = 1.5;
+          if (isZ && d[2] < kz) { col = C.chalk; r = 1.8; }
+          if (is2 && d[2] < k2) { col = C.frii; r = 2.6; }
+          ctx.fillStyle = col; ctx.fillRect(d[0] - r / 2, d[1] - r / 2, r, r);
+          if (is1 && k1 > 0) { glow(d[0], d[1], 26 * k1, C.fri, 0.9); dot(d[0], d[1], 3.2, C.fri, k1); }
+          if (is0 && k0 > 0) { glow(d[0], d[1], 26 * k0, C.fr0, 0.9); dot(d[0], d[1], 3.2, C.fr0, k0); }
+        }
+        txt('每一點代表約 315 個訊號', 80, 632, { size: 19, c: C.muted, a: seg(t, 1, 2) });
+        const rows = [['FIRST 電波訊號', 946432, C.muted, seg(t, 0.2, 3)], ['有光譜紅移', 160397, C.chalk, kz], ['FRII', 45241, C.frii, k2], ['FRI', 971, C.fri, k1], ['FR0（紅移 0.05 內）', 108, C.fr0, k0]];
+        rows.forEach((r, i) => {
+          const y = 160 + i * 96, a = clamp(r[3] * 4);
+          txt(r[0], 880, y, { size: 22, c: r[2], w: 700, a }); num(fmt(r[1] * r[3]), 880, y + 42, { a });
+        });
+      } },
+    { name: '第一步：比例隨紅移', dur: 16, ch: 2,
+      cues: [[0, '第一步：把數量對紅移畫出來'], [3.4, '但這些形狀，大多是望遠鏡看得到多遠造成的'], [6.6, '所以除以「一樣亮的電波源」這個基準'], [9.4, '剩下的佔比隨紅移上升、持平還是下降，才是我們要看的']],
+      draw(t) {
+        const X1 = 110, X2 = 730, Y = 170, PW = 440, PH = 300;
+        axes(X1, Y, PW, PH, '紅移（越右邊越早期）', '數量', seg(t, 0.4, 1.4));
+        curve(u => 0.92 * G(u, 0.24, 0.15) + 0.5 * G(u, 0.6, 0.13), X1, Y, PW, PH, C.muted, seg(t, 1.2, 3));
+        curve(u => 0.42 * G(u, 0.46, 0.22), X1, Y, PW, PH, C.frii, seg(t, 2, 3.8));
+        curve(u => 0.24 * G(u, 0.2, 0.12), X1, Y, PW, PH, C.fri, seg(t, 2.8, 4.6));
+        txt('基準', X1 + 150, Y + 26, { size: 20, c: C.muted, a: seg(t, 2.6, 3.2) }); txt('FRII', X1 + 250, Y + 150, { size: 20, w: 700, c: C.frii, a: seg(t, 3.4, 4) }); txt('FRI', X1 + 30, Y + 208, { size: 20, w: 700, c: C.fri, a: seg(t, 4.2, 4.8) });
+        sketchTag(X1 + PW, Y - 26, seg(t, 1, 2));
+        arrow(590, 320, 690, 320, { c: C.accent, lw: 4, k: seg(t, 6.6, 7.8) }); txt('除以基準', 640, 284, { size: 22, c: C.accent, al: 'center', a: seg(t, 6.6, 7.6) });
+        axes(X2, Y, PW, PH, '紅移（越右邊越早期）', '佔比', seg(t, 7.4, 8.4));
+        const fan = (y0, col, lab, a) => fade(a, () => {
+          for (const dy of [-95, 0, 95]) line(X2 + 30, Y + y0, X2 + PW - 20, Y + y0 + dy, { c: col, lw: 3, dash: [10, 9], a: 0.9 });
+          glow(X2 + 30, Y + y0, 18, col, 0.8); dot(X2 + 30, Y + y0, 5, '#ffffff'); txt(lab, X2 + 48, Y + y0 - 26, { size: 21, w: 700, c: col });
+        });
+        fan(110, C.frii, 'FRII ?', seg(t, 9.4, 10.8)); fan(215, C.fri, 'FRI ?', seg(t, 10.6, 12));
+        sketchTag(X2 + PW, Y - 26, seg(t, 7.8, 8.8));
+      } },
+    { name: '要小心：選擇效應', dur: 12, ch: 2,
+      cues: [[0, '這裡有個陷阱：天體越遠，看起來越暗'], [3.4, 'FRI 的邊緣又暗又散，放遠了幾乎看不到'], [6.6, 'FRII 的亮斑卻還看得見'], [9, '所以「早期的 FRI 比較少」可能只是看不到，要另外檢查']],
+      draw(t) {
+        const k = seg(t, 1, 8), x = lerp(250, 1040, k), s = lerp(1.25, 0.34, k);
+        txt('FRI', 64, 230, { size: 30, w: 700, c: C.fri }); txt('FRII', 64, 400, { size: 30, w: 700, c: C.frii });
+        iconFRI(x, 230, s, lerp(1, 0.07, k)); iconFRII(x, 400, s, lerp(1, 0.55, k));
+        lane(540); txt('近', 150, 578, { size: 22, c: C.muted }); txt('遠（紅移大）', 1130, 578, { size: 22, c: C.muted, al: 'right' });
+        dot(lerp(150, 1130, (x - 250) / 790 * 0.9 + 0.05), 540, 5, C.chalk);
+        const e = seg(t, 7.6, 8.8);
+        txt('幾乎看不到了', 1040, 176, { size: 24, w: 700, c: C.accent, al: 'center', a: e }); txt('亮斑還在', 1040, 346, { size: 24, c: C.chalk, al: 'center', a: e });
+      } },
+    { name: '第二步：提出解釋', dur: 10, ch: 3,
+      cues: [[0, '第二步：對比例的差異提出解釋'], [2.4, '可能是甲，可能是乙，也可能兩者根本沒有關係'], [6.4, '光看比例分不出來，需要第二份證據']],
+      draw(t) {
+        const cards = [['甲', C.frii, C.fri, 1], ['乙', C.fri, C.frii, 1], ['沒有演化關係', C.fri, C.frii, 0]];
+        cards.forEach((c, i) => {
+          const a = seg(t, 0.8 + i * 1.6, 2 + i * 1.6), x = 64 + i * 392;
+          fade(a, () => {
+            box(x, 170, 368, 280); txt(c[0], x + 184, 220, { size: 28, w: 700, al: 'center' });
+            const L = c[1] === C.fri ? iconFRI : iconFRII, R = c[2] === C.fri ? iconFRI : iconFRII;
+            L(x + 84, 330, 0.42); R(x + 284, 330, 0.42);
+            if (c[3]) arrow(x + 150, 330, x + 218, 330, { c: C.chalk, lw: 3, h: 12 }); else { line(x + 166, 314, x + 202, 346, { c: C.muted, lw: 4 }); line(x + 166, 346, x + 202, 314, { c: C.muted, lw: 4 }); }
+            txt(c[1] === C.fri ? 'FRI' : 'FRII', x + 84, 400, { size: 22, w: 700, c: c[1], al: 'center' }); txt(c[2] === C.fri ? 'FRI' : 'FRII', x + 284, 400, { size: 22, w: 700, c: c[2], al: 'center' });
+          });
+        });
+        num('需要第二份證據', 640, 540, { size: 46, w: 700, al: 'center', a: seg(t, 6.4, 7.6) });
+      } },
+    { name: '第三步：黑洞質量', dur: 17, ch: 4,
+      cues: [[0, '第三步：用黑洞質量檢查'], [1.8, '如果是甲，FRI 是後來的樣子，黑洞應該比較重，越接近現在佔比越高'], [6.6, '如果是乙，就全部反過來'], [10, '如果沒有關係，兩邊的黑洞應該差不多重'], [13, '兩個箭頭指向同一邊，才算支持那個方向']],
+      draw(t) {
+        const y0 = 150;
+        fade(seg(t, 0.4, 1.4), () => {
+          txt('假設', 84, y0, { size: 21, c: C.muted }); txt('黑洞質量（相同電波光度下比）', 380, y0, { size: 21, c: C.muted }); txt('越接近現在，佔比越高的', 880, y0, { size: 21, c: C.muted });
+          line(64, y0 + 30, 1216, y0 + 30, { c: C.rule, lw: 1.5 });
+        });
+        const rows = [['甲　FRII → FRI', 14, 30, 'FRI', C.fri, 1.8], ['乙　FRI → FRII', 30, 14, 'FRII', C.frii, 6.6], ['沒有演化關係', 21, 21, '看不出規律', C.muted, 10]];
+        rows.forEach((r, i) => {
+          const y = y0 + 100 + i * 112, s = r[5];
+          txt(r[0], 84, y, { size: 28, w: 700, a: seg(t, s, s + 0.8) });
+          const a1 = seg(t, s + 0.9, s + 1.9), g = seg(t, s + 0.9, s + 2.6);
+          bh(420, y, lerp(21, r[2], g), C.fri, a1); txt('FRI', 468, y, { size: 22, w: 700, c: C.fri, a: a1 });
+          bh(640, y, lerp(21, r[1], g), C.frii, a1); txt('FRII', 688, y, { size: 22, w: 700, c: C.frii, a: a1 });
+          txt(r[3], 880, y, { size: 28, w: 700, c: r[4], a: seg(t, s + 2.2, s + 3) });
+          line(64, y + 56, 1216, y + 56, { c: C.rule, lw: 1, a: seg(t, s, s + 0.8) });
+        });
+        txt('以上是各假設的預測，不是結果', 640, 610, { size: 21, c: C.accent, al: 'center', a: seg(t, 13, 14) });
+      } },
+    { name: '三種可能的結果', dur: 10, ch: 4,
+      cues: [[0, '做出來會有三種可能'], [1.6, '兩個箭頭同向、相反，或是黑洞質量沒有差別'], [6.6, '三種都能寫成結論，沒有哪一種算做失敗']],
+      draw(t) {
+        const cards = [['兩個箭頭同向', '支持那個方向的演化', 0], ['兩個箭頭相反', '不支持單純由一型', 1], ['黑洞質量沒有差別', '現有資料分辨不出方向', 2]];
+        cards.forEach((c, i) => {
+          const a = seg(t, 0.8 + i * 1.8, 2 + i * 1.8), x = 64 + i * 392;
+          fade(a, () => {
+            box(x, 160, 368, 300); txt(c[0], x + 184, 210, { size: 28, w: 700, al: 'center' });
+            arrow(x + 90, 290, x + 278, 290, { c: C.accent, lw: 4 });
+            if (c[2] === 0) arrow(x + 90, 332, x + 278, 332, { c: C.chalk, lw: 3 });
+            if (c[2] === 1) arrow(x + 278, 332, x + 90, 332, { c: C.chalk, lw: 3 });
+            if (c[2] === 2) line(x + 110, 332, x + 258, 332, { c: C.muted, lw: 3, dash: [8, 8] });
+            txt(c[1], x + 184, 396, { size: 23, al: 'center' });
+            if (c[2] === 1) txt('變成另一型', x + 184, 428, { size: 23, al: 'center' });
+          });
+        });
+        txt('紅色：宇宙時間　白色：黑洞質量', 640, 500, { size: 20, c: C.muted, al: 'center', a: seg(t, 2, 3) });
+        num('三種都能寫成結論', 640, 580, { size: 46, w: 700, al: 'center', a: seg(t, 6.6, 7.8) });
+      } },
+    { name: 'FR0 放在哪裡', dur: 10, ch: 5,
+      cues: [[0, 'FR0 只有紅移 0.05 以內的樣本'], [2.8, '所以只在這個範圍內，把三型的黑洞質量排在一起'], [6, '它排在哪裡，暗示它在演化序列裡的角色']],
+      draw(t) {
+        txt('只比紅移 0.05 以內的 FR0、FRI、FRII', 150, 170, { size: 24, c: C.muted });
+        lane(420); txt('黑洞質量', 1130, 462, { size: 22, c: C.muted, al: 'right' }); txt('輕', 150, 462, { size: 22, c: C.muted });
+        const a = seg(t, 2.8, 4);
+        bh(520, 420, 16, C.fri, a * 0.6); txt('FRI ?', 520, 370, { size: 20, c: C.fri, al: 'center', a: a * 0.8 });
+        bh(800, 420, 16, C.frii, a * 0.6); txt('FRII ?', 800, 370, { size: 20, c: C.frii, al: 'center', a: a * 0.8 });
+        const x = 640 + 380 * Math.sin(t * 0.9);
+        iconFR0(x, 300, 1.5); num('FR0 ?', x, 236, { size: 30, w: 700, c: C.fr0, al: 'center' });
+        line(x, 334, x, 408, { c: C.fr0, lw: 1.5, dash: [5, 6], a: 0.8 }); dot(x, 420, 6, C.fr0);
+      } },
+    { name: '想請老師給意見', dur: 12, ch: 6,
+      cues: [[0, '最後，有五件事想請老師給意見'], [8.4, '預計 1/10 完成試做，2/25 完成報告']],
+      draw(t) {
+        ['這個題目在校內科展的時間內可行嗎？', '拿「相同亮度的電波源」當基準，合理嗎？', '黑洞質量要用哪一種來源的數值？', '報物理與天文學科合適嗎？', '可以請 AI 協助寫程式嗎？要怎麼註明？'].forEach((s, i) => {
+          const a = seg(t, 0.6 + i * 1.5, 1.6 + i * 1.5), y = 170 + i * 84;
+          num(String(i + 1), 110, y, { size: 40, c: C.accent, al: 'center', a }); txt(s, 160, y, { size: 30, a });
+        });
+      } }
+  ];
+
+  /* ---------- 時間軸 ---------- */
+  let acc = 0; scenes.forEach(s => { s.start = acc; acc += s.dur; s.cues.forEach(c => used.add(c[1])); });
+  const TOTAL = acc;
+  let T = 0, playing = false, last = 0;
+  const $ = id => document.getElementById(id);
+  const playBtn = $('play'), seek = $('seek'), timeEl = $('time'), capEl = $('caption'), outline = $('outline');
+  seek.max = TOTAL.toFixed(1);
+  const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const sceneAt = t => { let i = scenes.length - 1; while (i > 0 && scenes[i].start > t) i--; return i; };
+  const cueAt = (s, t) => { let j = s.cues.length - 1; while (j > 0 && s.cues[j][0] > t) j--; return s.cues[j]; };
+
+  scenes.forEach((s, i) => {
+    const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+    const nm = document.createElement('span'); nm.textContent = s.name;
+    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = mmss(s.start);
+    b.append(n, nm, tm); b.addEventListener('click', () => { jump(i); });
+    li.appendChild(b); outline.appendChild(li); s.btn = b;
+  });
+
+  function drawScene(i, t) {
+    const s = scenes[i];
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    for (const st of STARS) dot(st[0], st[1], st[2], '#ffffff', st[3]);
+    chapterRow(s.ch);
+    txt((i + 1) + ' / ' + scenes.length, W - 64, 46, { size: 18, c: rgba(C.muted, 0.7), al: 'right' });
+    s.draw(t);
+    // 字幕：黑底上的白字，淡入
+    const cue = cueAt(s, t), a = clamp((t - cue[0]) / 0.35);
+    ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 12; txt(cue[1], W / 2, H - 42, { size: 28, w: 500, al: 'center', a }); ctx.restore();
+    return cue[1];
+  }
+  let shown = -1, shownCue = '';
+  function render() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const i = sceneAt(T), cue = drawScene(i, T - scenes[i].start);
+    seek.value = T.toFixed(1); timeEl.textContent = mmss(T) + ' / ' + mmss(TOTAL);
+    if (cue !== shownCue) { shownCue = cue; capEl.textContent = cue; }
+    if (i !== shown) { shown = i; scenes.forEach((s, j) => s.btn.setAttribute('aria-current', j === i ? 'true' : 'false')); }
+  }
+  function frame(now) {
+    if (!playing) return;
+    T += Math.min(0.1, (now - last) / 1000); last = now;
+    if (T >= TOTAL) { T = TOTAL - 0.01; setPlaying(false); }
+    render(); if (playing) requestAnimationFrame(frame);
+  }
+  function setPlaying(p) {
+    playing = p; playBtn.textContent = p ? '暫停' : '播放';
+    if (p) { if (T >= TOTAL - 0.05) T = 0; last = performance.now(); requestAnimationFrame(frame); }
+  }
+  function jump(i) {
+    i = clamp(i, 0, scenes.length - 1);
+    // 暫停時跳到該幕的完成畫面，方便停下來討論；播放中則從頭播
+    T = playing ? scenes[i].start : scenes[i].start + scenes[i].dur - 0.05;
+    try { history.replaceState(null, '', '#scene-' + (i + 1)); } catch (e) {}
+    render();
+  }
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+  $('prev').addEventListener('click', () => jump(sceneAt(T) - 1));
+  $('next').addEventListener('click', () => jump(sceneAt(T) + 1));
+  seek.addEventListener('input', () => { T = clamp(parseFloat(seek.value) || 0, 0, TOTAL - 0.01); render(); });
+  $('full').addEventListener('click', () => {
+    const el = $('stagewrap');
+    try { const p = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|BUTTON|A)$/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight') jump(sceneAt(T) + 1);
+    else if (e.key === 'ArrowLeft') jump(sceneAt(T) - 1);
+  });
+  function fromHash() {
+    const m = /^#scene-(\d+)$/.exec(location.hash);
+    if (m) { const i = clamp(parseInt(m[1], 10) - 1, 0, scenes.length - 1); T = scenes[i].start + scenes[i].dur - 0.05; }
+  }
+  window.addEventListener('hashchange', () => { fromHash(); render(); });
+  window.addEventListener('resize', render);
+
+  fromHash(); render();
+  // 先把每一幕畫過一遍，收集用到的字，再請瀏覽器載入對應的字型子集
+  if (document.fonts && document.fonts.load) {
+    scenes.forEach((s, i) => { for (const k of [0, 0.3, 0.6, 0.98]) drawScene(i, s.dur * k); });
+    render();
+    const all = Array.from(used).join('');
+    Promise.all([400, 500, 700].map(w => document.fonts.load(w + ' 24px "Noto Sans TC"', all)).concat([500, 700].map(w => document.fonts.load(w + ' 24px "Noto Serif TC"', all))))
+      .then(render, render);
+  }
+})();
+</script>
+</body>
+</html>
